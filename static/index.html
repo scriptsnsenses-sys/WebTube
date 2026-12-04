@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <title>WebTube Music (powered by YouTube Music)</title>
-<meta name="theme-color" content="#0f0f0f" />
+<meta name="theme-color" content="#030303" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -16,48 +16,72 @@
 <link rel="apple-touch-icon" href="/static/icons/apple-touch-icon.png" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="/static/styles.css?v=8" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/static/styles.css?v=13" />
 </head>
 <body>
+<div class="ambient-glow" aria-hidden="true"></div>
+
 <header class="topbar">
-  <a class="brand" href="#" id="brandHome"><span class="logo">▶</span><span id="brandLabel">WebTube Music <em>(powered by YouTube Music)</em></span></a>
+  <a class="brand" href="#" id="brandHome" aria-label="WebTube Home">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>
+    </span>
+    <span class="brand-text" id="brandLabel">WebTube Music <em>Premium</em></span>
+  </a>
+
   <div class="mode-switch" role="tablist" aria-label="Player mode">
-    <button id="modeMusic" class="mode-btn active" role="tab" aria-selected="true">Music</button>
-    <button id="modeYt" class="mode-btn" role="tab" aria-selected="false">YouTube</button>
+    <button id="modeMusic" class="mode-btn active" role="tab" aria-selected="true" type="button">Music</button>
+    <button id="modeYt" class="mode-btn" role="tab" aria-selected="false" type="button">YouTube</button>
   </div>
+
   <div class="search-wrap">
     <div class="search-box">
-      <input id="q" type="text" placeholder="Search WebTube Music" autocomplete="off" />
+      <svg class="search-lead-ico" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      <input id="q" type="text" placeholder="Search songs, artists, albums" autocomplete="off" />
+      <button id="clearQBtn" class="clear-q hidden" type="button" title="Clear search" aria-label="Clear search">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
     </div>
-    <button id="searchBtn" title="Search">
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+    <button id="searchBtn" type="button" title="Search" aria-label="Search">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
     </button>
     <div id="recentPanel" class="recent hidden"></div>
   </div>
-  <nav class="topnav">
-    <a href="#" id="homeLink">Home</a>
-    <a href="#" id="libLink">Library</a>
-    <a href="/docs" target="_blank">API</a>
+
+  <nav class="topnav" aria-label="Primary navigation">
+    <a href="#" id="homeLink" class="nav-pill active">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 3 4 9v12h5v-7h6v7h5V9l-8-6z"/></svg>
+      <span>Home</span>
+    </a>
+    <a href="#" id="libLink" class="nav-pill">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="17" cy="16" r="3"/><path d="M20 16V8"/></svg>
+      <span>Library</span>
+    </a>
+    <button id="newPlTopBtn" class="nav-pill nav-create" type="button" title="Create new playlist">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>Playlist</span>
+    </button>
+    <a href="/docs" target="_blank" rel="noopener" class="nav-pill nav-api">API</a>
   </nav>
 </header>
 
 <div class="chips" id="chips">
-  <button class="chip active" data-filter="">All</button>
-  <button class="chip" data-filter="songs">Songs</button>
-  <button class="chip" data-filter="videos">Videos</button>
-  <button class="chip" data-filter="albums">Albums</button>
-  <button class="chip" data-filter="artists">Artists</button>
-  <button class="chip" data-filter="playlists">Playlists</button>
+  <button class="chip active" data-filter="" type="button">All</button>
+  <button class="chip" data-filter="songs" type="button">Songs</button>
+  <button class="chip" data-filter="videos" type="button">Videos</button>
+  <button class="chip" data-filter="albums" type="button">Albums</button>
+  <button class="chip" data-filter="artists" type="button">Artists</button>
+  <button class="chip" data-filter="playlists" type="button">Playlists</button>
 </div>
 
 <div class="chips hidden" id="ytChips">
-  <button class="chip active" data-filter="videos">Videos</button>
-  <button class="chip" data-filter="songs">Songs</button>
+  <button class="chip active" data-filter="videos" type="button">Videos</button>
+  <button class="chip" data-filter="songs" type="button">Songs</button>
 </div>
 
 <main id="main">
-  <div id="status"></div>
+  <div id="status" role="status" aria-live="polite"></div>
   <div id="musicView">
     <section id="continue"></section>
     <section id="detail"></section>
@@ -71,57 +95,133 @@
   </section>
 </main>
 
+<!-- Slide-up Now Playing Sheet -->
 <div id="sheet" class="sheet hidden">
-  <div class="sheet-video"><div id="ytplayer"></div></div>
-  <div class="sheet-side">
-    <div class="tabs">
-      <button id="tabQueue" class="tab active">Up next</button>
-      <button id="tabLyrics" class="tab">Lyrics</button>
+  <div class="sheet-bar">
+    <span class="sheet-handle" aria-hidden="true"></span>
+    <button id="sheetCloseBtn" class="icon-btn" type="button" title="Minimize player" aria-label="Minimize player">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <div class="sheet-video"><div id="ytplayer"></div></div>
+    <div class="sheet-side">
+      <div class="tabs">
+        <button id="tabQueue" class="tab active" type="button">Up next</button>
+        <button id="tabLyrics" class="tab" type="button">Lyrics</button>
+      </div>
+      <div id="upnext" class="pane"></div>
+      <pre id="lyrics" class="pane hidden"></pre>
     </div>
-    <div id="upnext" class="pane"></div>
-    <pre id="lyrics" class="pane hidden"></pre>
   </div>
 </div>
 
+<!-- Docked Glassmorphic Mini-Player -->
 <div id="player" class="player hidden">
-  <img id="ptumb" alt="" />
-  <div class="p-meta">
-    <div id="nowPlaying">Nothing playing</div>
-    <div id="nowSub"></div>
-  </div>
-  <div class="p-btns">
-    <button id="watchBtn" title="Show video">▶ Video</button>
-    <button id="upnextBtn" title="Queue">☰ Queue</button>
-    <button id="lyricsBtn" title="Lyrics">♫ Lyrics</button>
-    <button id="hideBtn" title="Close">✕</button>
-  </div>
-</div>
-
-<div id="ctxmenu" class="ctx hidden">
-  <button id="ctxNext">▶&nbsp; Play next</button>
-  <button id="ctxAdd">＋&nbsp; Add to playlist</button>
-</div>
-
-<div id="plmodal" class="modal hidden">
-  <div class="modal-box">
-    <h3>Add to playlist</h3>
-    <div id="pltarget" class="pltarget"></div>
-    <div id="pllist"></div>
-    <div class="plnew">
-      <input id="plname" placeholder="New playlist name" maxlength="60" />
-      <button id="plcreate">Create</button>
+  <div class="player-track">
+    <div class="player-art" id="playerArtWrap">
+      <svg class="art-note" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <img id="ptumb" alt="" />
     </div>
-    <button id="plclose" class="btn-ghost">Close</button>
+    <div class="p-meta">
+      <div id="nowPlaying">Nothing playing</div>
+      <div id="nowSub"></div>
+    </div>
+  </div>
+
+  <div class="p-controls">
+    <button id="prevBtn" class="icon-btn" type="button" title="Previous" aria-label="Previous track">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+    </button>
+    <button id="playPauseBtn" class="icon-btn play-main" type="button" title="Play / Pause" aria-label="Play or pause">
+      <svg id="playPauseIco" viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+    </button>
+    <button id="nextBtn" class="icon-btn" type="button" title="Next" aria-label="Next track">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+    </button>
+  </div>
+
+  <div class="p-btns">
+    <button id="addCurrentBtn" class="icon-btn" type="button" title="Save to playlist" aria-label="Save current track to playlist">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button id="watchBtn" class="pill-btn" type="button" title="Toggle player view">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      <span>Video</span>
+    </button>
+    <button id="upnextBtn" class="pill-btn" type="button" title="Queue">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="14" y2="18"/><polygon points="17 11 22 14.5 17 18" fill="currentColor" stroke="none"/></svg>
+      <span>Queue</span>
+    </button>
+    <button id="lyricsBtn" class="pill-btn" type="button" title="Lyrics">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      <span>Lyrics</span>
+    </button>
+    <button id="hideBtn" class="icon-btn close-btn" type="button" title="Close player" aria-label="Close player">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
   </div>
 </div>
 
-<div id="toast" class="toast hidden"></div>
+<!-- Mobile Bottom Navigation Bar -->
+<nav class="mobile-nav" id="mobileNav" aria-label="Mobile navigation">
+  <button id="mobHome" class="mob-nav-btn active" type="button">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M12 3 4 9v12h5v-7h6v7h5V9l-8-6z"/></svg>
+    <span>Home</span>
+  </button>
+  <button id="mobSearch" class="mob-nav-btn" type="button">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+    <span>Search</span>
+  </button>
+  <button id="mobLib" class="mob-nav-btn" type="button">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="17" cy="16" r="3"/><path d="M20 16V8"/></svg>
+    <span>Library</span>
+  </button>
+  <button id="mobNewPl" class="mob-nav-btn mob-create" type="button">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+    <span>New Playlist</span>
+  </button>
+</nav>
+
+<!-- Track Action Context Menu / Mobile Bottom Sheet -->
+<div id="ctxBackdrop" class="ctx-backdrop hidden"></div>
+<div id="ctxmenu" class="ctx hidden" role="menu">
+  <div id="ctxHead" class="ctx-head"></div>
+  <button id="ctxNext" type="button" role="menuitem">
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+    <span>Play next</span>
+  </button>
+  <button id="ctxAdd" type="button" role="menuitem">
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    <span>Add to playlist</span>
+  </button>
+</div>
+
+<!-- Playlist Creator / Picker Modal -->
+<div id="plmodal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="plModalTitle">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="plModalTitle">Save to playlist</h3>
+      <button id="plclose" class="icon-btn" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="pltarget" class="pltarget"></div>
+    <div class="plnew">
+      <input id="plname" placeholder="Create new playlist…" maxlength="60" />
+      <button id="plcreate" type="button">Create</button>
+    </div>
+    <div id="pllist" class="pllist"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden" role="status"></div>
 
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 </script>
-<script src="/static/app.js?v=8"></script>
+<script src="/static/app.js?v=13"></script>
 </body>
 </html>
