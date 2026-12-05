@@ -94,8 +94,13 @@ function setActiveNav(which) {
 /* ================= queue engine (auto-advance) ================= */
 let queue = [];   // [{videoId, title, sub, duration}]
 let qIndex = -1;
-let ytPlayer = null, ytReady = false, pendingVid = null;
+let ytPlayer = null, ytReady = false, pendingVid = null, pendingMuted = false;
 let isPlaying = false;
+const musicAudio = $('musicAudio') || new Audio();
+let audioMode = false;
+let musicPlayingIntent = false;
+let wakeLock = null;
+let loadSeq = 0;
 
 function loadYTAPI() {
   if (window.YT && window.YT.Player) { ytReady = true; return; }
@@ -107,17 +112,17 @@ function loadYTAPI() {
 }
 window.onYouTubeIframeAPIReady = () => {
   ytReady = true;
-  if (pendingVid) { createPlayer(pendingVid); pendingVid = null; }
+  if (pendingVid) { createPlayer(pendingVid, pendingMuted); pendingVid = null; pendingMuted = false; }
   if (pendingEmbed) {
     const pending = pendingEmbed;
     pendingEmbed = null;
     createYtEmbedNow(pending.videoId, pending.onFail, pending.onMeta);
   }
 };
-function createPlayer(videoId) {
+function createPlayer(videoId, muted = false) {
   ytPlayer = new window.YT.Player("ytplayer", {
     videoId,
-    playerVars: { autoplay: 1, rel: 0, playsinline: 1 },
+    playerVars: { autoplay: 1, rel: 0, playsinline: 1, mute: muted ? 1 : 0 },
     events: { onStateChange: onPlayerState },
   });
 }
@@ -143,6 +148,7 @@ function updateActiveTrackRows() {
 }
 function onPlayerState(e) {
   if (!window.YT) return;
+  if (audioMode) return;
   if (e.data === window.YT.PlayerState.PLAYING) {
     isPlaying = true;
     updatePlayPauseBtn();
@@ -207,7 +213,8 @@ function startYtEmbed(videoId, onFail, onMeta) {
   }, 8000);
 }
 
-function loadCurrent() {
+async function loadCurrent() {
+  const loadId = ++loadSeq;
   const t = queue[qIndex];
   if (!t) return;
   $("nowPlaying").textContent = t.title;
@@ -220,9 +227,64 @@ function loadCurrent() {
   updatePlayPauseBtn();
   renderQueue();
   bindMediaSession(t);
-  if (ytPlayer && ytPlayer.loadVideoById) ytPlayer.loadVideoById(t.videoId);
-  else if (ytReady) createPlayer(t.videoId);
-  else { pendingVid = t.videoId; loadYTAPI(); }
+  let resolvedAudio = null;
+  try {
+    const data = await api(`/yt/streams/${encodeURIComponent(t.videoId)}`);
+    if (loadId !== loadSeq) return;
+    resolvedAudio = data?.streams?.audio || null;
+  } catch { resolvedAudio = null; }
+  if (loadId !== loadSeq) return;
+  if (resolvedAudio) {
+    audioMode = true;
+    musicAudio.src = resolvedAudio;
+    musicAudio.load();
+    musicPlayingIntent = true;
+    musicAudio.play().catch(() => { /* ignore */ });
+    requestWakeLock();
+    if (ytPlayer && ytPlayer.loadVideoById) { try { ytPlayer.loadVideoById(t.videoId); ytPlayer.mute(); } catch { /* ignore */ } }
+    else if (ytReady) createPlayer(t.videoId, true);
+    else { pendingVid = t.videoId; pendingMuted = true; loadYTAPI(); }
+  } else {
+    audioMode = false;
+    try { musicAudio.pause(); } catch { /* ignore */ }
+    musicAudio.removeAttribute("src");
+    try { musicAudio.load(); } catch { /* ignore */ }
+    if (ytPlayer && ytPlayer.loadVideoById) { try { ytPlayer.loadVideoById(t.videoId); ytPlayer.unMute(); } catch { /* ignore */ } }
+    else if (ytReady) createPlayer(t.videoId, false);
+    else { pendingVid = t.videoId; pendingMuted = false; loadYTAPI(); }
+  }
+}
+
+/* keep <audio> playback alive in background on Android/Chrome */
+musicAudio.addEventListener("ended", () => { if (queue.length && qIndex >= 0) advance(); });
+musicAudio.addEventListener("play", () => {
+  isPlaying = true;
+  musicPlayingIntent = true;
+  updatePlayPauseBtn();
+  if (navigator.mediaSession) navigator.mediaSession.playbackState = "playing";
+  requestWakeLock();
+});
+musicAudio.addEventListener("pause", () => {
+  isPlaying = false;
+  updatePlayPauseBtn();
+  if (navigator.mediaSession) navigator.mediaSession.playbackState = "paused";
+});
+musicAudio.addEventListener("error", () => {
+  if (audioMode) {
+    audioMode = false;
+    try { musicAudio.pause(); } catch { /* ignore */ }
+    musicAudio.removeAttribute("src");
+    try { ytPlayer && ytPlayer.unMute && ytPlayer.unMute(); } catch { /* ignore */ }
+    try { ytPlayer && ytPlayer.playVideo && ytPlayer.playVideo(); } catch { /* ignore */ }
+  }
+});
+
+async function requestWakeLock() {
+  if (!("wakeLock" in navigator) || wakeLock) return;
+  try { wakeLock = await navigator.wakeLock.request("screen"); wakeLock.addEventListener("release", () => { wakeLock = null; }); } catch { /* ignore */ }
+}
+function releaseWakeLock() {
+  if (wakeLock) { try { wakeLock.release(); } catch { /* ignore */ } wakeLock = null; }
 }
 
 /* lock-screen / background-tab controls (Media Session API) */
@@ -240,8 +302,8 @@ function bindMediaSession(t) {
   if (msBound) return;
   msBound = true;
   try {
-    navigator.mediaSession.setActionHandler("play", () => { try { ytPlayer.playVideo(); } catch { /* ignore */ } });
-    navigator.mediaSession.setActionHandler("pause", () => { try { ytPlayer.pauseVideo(); } catch { /* ignore */ } });
+    navigator.mediaSession.setActionHandler("play", () => { try { if (musicAudio.src) { musicPlayingIntent = true; musicAudio.play(); } else { ytPlayer.playVideo(); } } catch { /* ignore */ } requestWakeLock(); });
+    navigator.mediaSession.setActionHandler("pause", () => { try { if (musicAudio.src) musicAudio.pause(); else ytPlayer.pauseVideo(); } catch { /* ignore */ } releaseWakeLock(); });
     navigator.mediaSession.setActionHandler("previoustrack", goBack);
     navigator.mediaSession.setActionHandler("nexttrack", advance);
   } catch { /* ignore */ }
@@ -339,6 +401,12 @@ $("player").querySelector(".p-meta").onclick = () => { $("sheet").classList.togg
 $("prevBtn").onclick = goBack;
 $("nextBtn").onclick = advance;
 $("playPauseBtn").onclick = () => {
+  if (audioMode && musicAudio.src) {
+    if (isPlaying) { musicPlayingIntent = false; musicAudio.pause(); isPlaying = false; }
+    else { musicPlayingIntent = true; musicAudio.play().catch(() => { /* ignore */ }); isPlaying = true; requestWakeLock(); }
+    updatePlayPauseBtn();
+    return;
+  }
   if (!ytPlayer) return;
   try {
     if (isPlaying) ytPlayer.pauseVideo();
@@ -351,8 +419,13 @@ $("addCurrentBtn").onclick = () => {
 $("hideBtn").onclick = () => {
   $("player").classList.add("hidden");
   $("sheet").classList.add("hidden");
+  musicPlayingIntent = false;
+  releaseWakeLock();
+  try { musicAudio.pause(); } catch { /* ignore */ }
+  musicAudio.removeAttribute("src");
+  try { musicAudio.load(); } catch { /* ignore */ }
   try { ytPlayer && ytPlayer.stopVideo && ytPlayer.stopVideo(); } catch { /* ignore */ }
-  queue = []; qIndex = -1; isPlaying = false;
+  queue = []; qIndex = -1; isPlaying = false; audioMode = false;
   updateActiveTrackRows();
 };
 $("upnextBtn").onclick = () => { openSheet(); showPane("upnext"); renderQueue(); };
@@ -968,9 +1041,11 @@ function pushRoute(hash) {
   history.pushState(null, "", "#" + hash);
 }
 function suspendMusic() {
+  musicPlayingIntent = false;
   try {
-    musicWasPlaying = !!(ytPlayer?.getPlayerState && ytPlayer.getPlayerState() === window.YT?.PlayerState?.PLAYING);
+    musicWasPlaying = !musicAudio.paused || !!(ytPlayer?.getPlayerState && ytPlayer.getPlayerState() === window.YT?.PlayerState?.PLAYING);
   } catch { musicWasPlaying = false; }
+  try { musicAudio.pause(); } catch { /* ignore */ }
   try { ytPlayer?.pauseVideo?.(); } catch { /* ignore */ }
   $("player").classList.add("hidden");
   $("sheet").classList.add("hidden");
@@ -979,7 +1054,9 @@ function resumeMusic() {
   if (queue.length && qIndex >= 0) {
     $("player").classList.remove("hidden");
     if (musicWasPlaying) {
-      try { ytPlayer?.playVideo?.(); } catch { /* ignore */ }
+      musicPlayingIntent = true;
+      try { if (musicAudio.src) musicAudio.play(); else ytPlayer?.playVideo?.(); } catch { /* ignore */ }
+      requestWakeLock();
     }
   }
   musicWasPlaying = false;
@@ -1339,4 +1416,11 @@ if (!location.hash) {
   try { saved = localStorage.getItem(MODE_KEY) || "music"; } catch { /* ignore */ }
   if (saved === "youtube") history.replaceState(null, "", "#yt");
 }
+document.addEventListener("visibilitychange", () => {
+  if (musicPlayingIntent && musicAudio.src) {
+    if (musicAudio.paused) musicAudio.play().catch(() => { /* ignore */ });
+    if (!document.hidden) requestWakeLock();
+  }
+});
+
 applyRoute();
